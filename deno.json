@@ -1,0 +1,14 @@
+{
+  "version": "0.0.1",
+  "imports": {
+    "@std/dotenv": "jsr:@std/dotenv@^0.225.2",
+    "hono": "jsr:@hono/hono@^4.6.5"
+  },
+  "tasks": {
+    "start": "deno run --allow-net --watch --allow-env --allow-read main.ts"
+  },
+  "compilerOptions": {
+    "jsx": "precompile",
+    "jsxImportSource": "hono/jsx"
+  }
+}

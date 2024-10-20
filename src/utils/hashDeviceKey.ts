@@ -1,4 +1,4 @@
-import crypto from 'crypto';
+import crypto from 'node:crypto';
 const hashDeviceKey = (deviceKey: string) => {
     return crypto.createHash('sha256').update(deviceKey).digest('hex');
 };
