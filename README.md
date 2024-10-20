@@ -24,7 +24,7 @@ deno task start
 
 > | http code     | content-type                      | response                                                            |
 > |---------------|-----------------------------------|---------------------------------------------------------------------|
-> | `200`         | `application/json`       | `{"code": 200, "message": "Device added", "data": { "deviceId": "<DEVICE ID>", "deviceKey": "<DEVICE KEY>", "token": "<JWT TOKEN>"}}`                                |
+> | `200`         | `application/json`       | `{"code": 200, "message": "OTP generated", "data": { "deviceId": "<DEVICE ID>", "auth": "<AUTH KEY>", "otp": "<OTP Code>"}}`                                |
 > | `400`         | `application/json`                | `{"code":"400", "message":"Bad Request"}`                            |
 
 </details>
