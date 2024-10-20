@@ -49,3 +49,48 @@ deno task start
 > | `400`         | `application/json`                | `{"code":"400", "message":"Bad Request"}`                            |
 
 </details>
+
+#### Pushing Notifications
+
+<details>
+ <summary><code>POST</code> <code><b>/auth/push/all</b></code> <code>(pushing a notification to all users that subscribe to the device)</code></summary>
+
+##### Parameters
+
+TODO.
+
+##### Responses
+
+TODO.
+
+</details>
+
+<details>
+ <summary><code>POST</code> <code><b>/auth/push/owner</b></code> <code>(pushing a notification to the owner of the device)</code></summary>
+
+##### Parameters
+
+TODO.
+
+##### Responses
+
+TODO.
+
+</details>
+
+
+#### Update JWT Token
+
+<details>
+ <summary><code>GET</code> <code><b>/auth/push</b></code> <code>(updating the JWT Token)</code></summary>
+
+##### Parameters
+
+TODO.
+
+##### Responses
+
+TODO.
+
+</details>
+
