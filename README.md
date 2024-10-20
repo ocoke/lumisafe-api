@@ -1,4 +1,4 @@
-# Lumisafe API
+# Lumisafe Device API
 
 ```bash
 deno task start
@@ -15,6 +15,8 @@ deno task start
 
 > | name      |  type     | data type               | description                                                           |
 > |-----------|-----------|-------------------------|-----------------------------------------------------------------------|
+> | Name   |  required | `string`    | The name of the device  |
+> | Type   |  required | `string`    | The type of the device  |
 > | OTP Code   |  required | `string`    | The OTP Code that is already verified with an account  |
 
 

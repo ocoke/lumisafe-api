@@ -5,6 +5,7 @@ import "@std/dotenv/load";
 import { jwt } from 'hono/jwt'
 import type { JwtVariables } from 'hono/jwt'
 import { rateLimiter } from "npm:hono-rate-limiter";
+import validateUUID from "./src/utils/validateUUID.ts";
 
 // Firebase Import
 import {
@@ -53,7 +54,7 @@ const db = getFirestore(firebaseApp);
 
 app.use('/auth/*', (c, next) => {
   const jwtMiddleware = jwt({
-    secret: Deno.env.get("JWT_SECRET"),
+    secret: Deno.env.get("JWT_SECRET") || "",
   })
   return jwtMiddleware(c, next)
 })
@@ -89,23 +90,32 @@ app.post("/device", async (c) => {
   }
   const otpInfo = otpData.data();
 
-  if (!otpInfo || !otpInfo.deviceId) {
+  if (!otpInfo || !otpInfo.deviceId || !otpInfo.verified || !otpInfo.userId) {
     return c.json({ code: 400, message: "Invalid OTP", data: {} });
   }
 
-
-
   const deviceId = otpInfo.deviceId;
-  const deviceRef = db.collection("devices").doc(deviceId);
+  const deviceRef = db.collection("devices");
+
+  // Check if device already exists
+  const deviceData = await deviceRef.doc(deviceId).get();
+  if (deviceData.exists) {
+    return c.json({ code: 400, message: "Device already exists", data: {} });
+  }
+
   const deviceKey = crypto.randomBytes(16).toString("hex");
   const hashedDeviceKey = hashDeviceKey(deviceKey);
-  await deviceRef.set({
+  await deviceRef.doc(deviceId).set({
     name,
     deviceId,
     type,
     deviceKey: hashedDeviceKey,
     created_at: FieldValue.serverTimestamp(),
+    userId: otpInfo.userId,
   });
+
+  // Delete OTP
+  await otpRef.delete();
 
   return c.json({
     code: 200,
@@ -119,8 +129,42 @@ app.post("/device", async (c) => {
 });
 
 app.get('/device/otp', async (c) => {
-  
-  return c.text(generateOTP());
+  const { auth, timestamp, deviceId } = c.req.query()
+
+  const _auth = crypto.createHash('sha256').update(
+    (Deno.env.get("OTP_SECRET") || '') + String(Number(timestamp) + 300) + deviceId ).digest('hex')
+  if (auth !== _auth || !timestamp || c.req.header('User-Agent') != Deno.env.get("OTP_USER_AGENT") || !validateUUID(deviceId)) {
+    return c.json({ code: 400, message: "Invalid request", data: {} });
+  }
+
+  const otp = generateOTP();
+  const otpRef = db.collection("otp");
+  const snapshot = await otpRef.where('deviceId', '==', deviceId,).where("expired_at", ">=", Timestamp.fromMillis(Date.now())).get();
+  if (!snapshot.empty) {
+    return c.json({ code: 200, message: "OTP already generated", data: {
+      otp: snapshot.docs[0].id,
+      deviceId,
+      auth: _auth,
+    } });
+  }
+  await otpRef.doc(otp).set({
+    created_at: FieldValue.serverTimestamp(),
+    deviceId: deviceId,
+    verified: false,
+    expired_at: Timestamp.fromMillis(Date.now() + 600 * 1000),
+    userId: null,
+  });
+
+
+  return c.json({
+    code: 200,
+    message: "OTP generated",
+    data: {
+      otp,
+      deviceId,
+      auth: _auth,
+    },
+  });
 })
 
 Deno.serve(app.fetch);
