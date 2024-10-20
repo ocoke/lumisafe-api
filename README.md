@@ -6,6 +6,10 @@ deno task start
 
 ## API Referrence 
 
+> [!NOTE]
+> For all API routes that start with `/auth`, a JWT token is required to access.
+> Request `/token` with the device id and the device key to get the token.
+
 #### Registering a New Device
 
 <details>
@@ -82,7 +86,7 @@ TODO.
 #### Update JWT Token
 
 <details>
- <summary><code>GET</code> <code><b>/auth/push</b></code> <code>(updating the JWT Token)</code></summary>
+ <summary><code>GET</code> <code><b>/token</b></code> <code>(updating the JWT Token)</code></summary>
 
 ##### Parameters
 
