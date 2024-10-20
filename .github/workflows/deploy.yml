@@ -2,6 +2,7 @@ name: Deploy to Deno Deploy (Production)
 on:
   release:
     types: [published]
+  workflow_dispatch:
 
 jobs:
   deploy:
