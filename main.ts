@@ -27,12 +27,11 @@ import generateOTP from "./src/utils/generateOTP.ts";
 type Variables = JwtVariables
 
 const app = new Hono<{ Variables: Variables }>();
-
 const firebaseApp = initializeApp({
   credential: cert({
     projectId: Deno.env.get("FIREBASE_PROJECT_ID"),
     clientEmail: Deno.env.get("FIREBASE_CLIENT_EMAIL"),
-    privateKey: Deno.env.get("FIREBASE_PRIVATE_KEY"),
+    privateKey: atob(Deno.env.get("FIREBASE_PRIVATE_KEY") || ""),
   }),
   projectId: Deno.env.get("FIREBASE_PROJECT_ID"),
   databaseURL: Deno.env.get("FIREBASE_DATABASE_URL"),
@@ -167,4 +166,9 @@ app.get('/device/otp', async (c) => {
   });
 })
 
+/**
+ * Pushing Notifications
+ */
+
+app.post("/auth")
 Deno.serve(app.fetch);
