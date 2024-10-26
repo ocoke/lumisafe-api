@@ -7,6 +7,7 @@ import type { JwtVariables } from 'hono/jwt'
 import { rateLimiter } from "npm:hono-rate-limiter";
 import validateUUID from "./src/utils/validateUUID.ts";
 
+
 // Firebase Import
 import {
   applicationDefault,
@@ -26,6 +27,8 @@ import generateOTP from "./src/utils/generateOTP.ts";
 
 type Variables = JwtVariables
 
+
+
 const app = new Hono<{ Variables: Variables }>();
 const firebaseApp = initializeApp({
   credential: cert({
@@ -36,7 +39,11 @@ const firebaseApp = initializeApp({
   projectId: Deno.env.get("FIREBASE_PROJECT_ID"),
   databaseURL: Deno.env.get("FIREBASE_DATABASE_URL"),
 });
-const db = getFirestore(firebaseApp);
+const db = getFirestore(firebaseApp).settings(
+  {
+    preferRest: true,
+  }
+);
 
 // const limiter = rateLimiter({
 //   windowMs: 15 * 60 * 1000, // 15 minutes
