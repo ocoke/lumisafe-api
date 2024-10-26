@@ -123,6 +123,13 @@ app.post("/device", async (c) => {
   // Delete OTP
   await otpRef.delete();
 
+  // Add device to user
+  const userRef = db.collection("users").doc(otpInfo.userId);
+  await userRef.update({
+    devices: FieldValue.arrayUnion(deviceId),
+  });
+
+
   return c.json({
     code: 200,
     message: "Device added",
