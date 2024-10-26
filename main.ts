@@ -186,3 +186,17 @@ app.get('/device/otp', async (c) => {
 
 app.post("/auth")
 Deno.serve(app.fetch);
+
+
+// CRON Job to clean expired OTPs every day
+
+Deno.cron("Log a message", "0 0 * * *", () => {
+  console.log("Cleaning expired OTPs");
+  const otpRef = db.collection("otp");
+  const snapshot = otpRef.where("expired_at", "<", Timestamp.fromMillis(Date.now())).get();
+  snapshot.then((querySnapshot) => {
+    querySnapshot.forEach((doc) => {
+      doc.ref.delete();
+    });
+  });
+});
