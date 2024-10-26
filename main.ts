@@ -39,11 +39,11 @@ const firebaseApp = initializeApp({
   projectId: Deno.env.get("FIREBASE_PROJECT_ID"),
   databaseURL: Deno.env.get("FIREBASE_DATABASE_URL"),
 });
-const db = getFirestore(firebaseApp).settings(
-  {
-    preferRest: true,
-  }
-);
+const db = getFirestore(firebaseApp);
+
+db.settings({
+  preferRest: true,
+});
 
 // const limiter = rateLimiter({
 //   windowMs: 15 * 60 * 1000, // 15 minutes
