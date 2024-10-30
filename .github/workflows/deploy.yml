@@ -2,6 +2,8 @@ name: Deploy to Deno Deploy (Production)
 on:
   release:
     types: [published]
+  push:
+    branches: ['main']
   workflow_dispatch:
 
 jobs:
