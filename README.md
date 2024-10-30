@@ -83,18 +83,43 @@ TODO.
 </details>
 
 
-#### Update JWT Token
+#### Update JWT Token with Device ID and Device Key
 
 <details>
  <summary><code>GET</code> <code><b>/token</b></code> <code>(updating the JWT Token)</code></summary>
 
 ##### Parameters
 
-TODO.
+> | name      |  type     | data type               | description                                                      |
+> |-----------|-----------|-------------------------|-----------------------------------------------------------------------|
+> | `deviceId`   |  required | `string`    | The device ID  |
+> | `deviceKey`   |  required | `string`    | The device key  |
 
 ##### Responses
 
-TODO.
+> | http code     | content-type                      | response                                                            |
+> |---------------|-----------------------------------|---------------------------------------------------------------------|
+> | `200`         | `application/json`       | `{"code": 200, "message": "Token created", "data": { "token": "<JWT TOKEN>"}}`                                |
+> | `400`         | `application/json`       | `{"code": 400, "message": "Bad Request", "data": {}}`                                |
+
+</details>
+
+
+#### Update JWT Token with existing valid token
+
+<details>
+ <summary><code>GET</code> <code><b>/auth/token</b></code> <code>(updating the JWT Token with existing valid token)</code></summary>
+
+##### Parameters
+
+> Provide the existing valid token in the `Authorization` header with the `Bearer` prefix.
+
+##### Responses
+
+> | http code     | content-type                      | response                                                            |
+> |---------------|-----------------------------------|---------------------------------------------------------------------|
+> | `200`         | `application/json`       | `{"code": 200, "message": "Token created", "data": { "token": "<JWT TOKEN>"}}`                                |
+> | `400`         | `application/json`       | `{"code": 400, "message": "Bad Request", "data": {}}`                                |
 
 </details>
 

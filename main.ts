@@ -180,11 +180,30 @@ app.get('/device/otp', async (c) => {
   });
 })
 
+
+app.get("/token", async (c) => {
+  const { deviceId, deviceKey } = c.req.query()
+  if (!deviceId || !deviceKey) {
+    return c.json({ code: 400, message: "Missing parameters", data: {} });
+  }
+  const token = await createToken({ deviceId, deviceKey: deviceKey, }, 60 * 60);
+  return c.json({ code: 200, message: "Token created", data: { token } });
+})
+
+app.get("/auth/token", async (c) => {
+  const payload = c.get('jwtPayload')
+  if (!payload) {
+    return c.json({ code: 400, message: "Invalid token", data: {} });
+  }
+  const token = await createToken(payload, 60 * 60);
+  return c.json({ code: 200, message: "Token created", data: { token } });
+})
+
 /**
  * Pushing Notifications
  */
 
-app.post("/auth")
+// app.post("/auth")
 Deno.serve(app.fetch);
 
 
