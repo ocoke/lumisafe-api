@@ -6,6 +6,7 @@ import { jwt } from 'hono/jwt'
 import type { JwtVariables } from 'hono/jwt'
 import { rateLimiter } from "npm:hono-rate-limiter";
 import validateUUID from "./src/utils/validateUUID.ts";
+import { pushNotification } from "./src/utils/pushNotification.ts";
 
 
 // Firebase Import
@@ -199,6 +200,67 @@ app.get("/auth/token", async (c) => {
   return c.json({ code: 200, message: "Token created", data: { token } });
 })
 
+app.post("/auth/push/all", async (c) => {
+  const { deviceId, timestamp, confidence } = await c.req.json();
+  if (!deviceId || !timestamp || !confidence) {
+    return c.json({ code: 400, message: "Missing parameters", data: {} });
+  }
+
+  
+  // get device info
+  const deviceRef = db.collection("devices").doc(deviceId);
+  const deviceSnapshot = await deviceRef.get();
+  if (!deviceSnapshot.exists) {
+    return c.json({ code: 404, message: "Device not found", data: {} });
+  }
+  const deviceInfo = deviceSnapshot.data();
+  if (!deviceInfo || !deviceInfo.userId) {
+    return c.json({ code: 404, message: "Device not associated with a user", data: {} });
+  }
+
+  const body = `A fall incident was detected by ${deviceInfo.name}${deviceInfo.location ? " at " + deviceInfo.location : " "} with a confidence of ${confidence}% at ${new Date(Number(timestamp)).toLocaleString("en-US", {
+    timeZone: deviceInfo.timezone || 'UTC',
+  })}. Please check on the individual immediately.`;
+  const title = `Fall Detected by ${deviceInfo.name}`;
+
+  // get user info
+  const subscribed = deviceInfo.subscribed || [ deviceInfo.userId ];
+
+
+  // for each user get their fcm tokens
+  const fcmTokens: string[] = [];
+  for (const userId of subscribed) {
+    const userRef = db.collection("users").doc(userId);
+    const userSnapshot = await userRef.get();
+    if (!userSnapshot.exists) {
+      continue;
+    }
+    const userInfo = userSnapshot.data();
+    if (!userInfo || !userInfo.fcmTokens || userInfo.fcmTokens.length === 0) {
+      continue;
+    }
+    fcmTokens.push(...userInfo.fcmTokens);
+
+    userRef.collection("activities").add({
+      type: 'alert',
+      title,
+      body,
+      timestamp: FieldValue.serverTimestamp(),
+      read: false,
+      tagged: deviceId,
+      priority: 2,
+    })
+  }
+
+
+  
+  const response = await pushNotification(body, title, fcmTokens);
+
+
+
+  return c.json({ code: 200, message: "Push notification sent", data: response });
+});
+
 /**
  * Pushing Notifications
  */
@@ -209,13 +271,13 @@ Deno.serve(app.fetch);
 
 // CRON Job to clean expired OTPs every day
 
-Deno.cron("Log a message", "0 0 * * *", () => {
-  console.log("Cleaning expired OTPs");
-  const otpRef = db.collection("otp");
-  const snapshot = otpRef.where("expired_at", "<", Timestamp.fromMillis(Date.now())).get();
-  snapshot.then((querySnapshot) => {
-    querySnapshot.forEach((doc) => {
-      doc.ref.delete();
-    });
-  });
-});
+// Deno.cron("Log a message", "0 0 * * *", () => {
+//   console.log("Cleaning expired OTPs");
+//   const otpRef = db.collection("otp");
+//   const snapshot = otpRef.where("expired_at", "<", Timestamp.fromMillis(Date.now())).get();
+//   snapshot.then((querySnapshot) => {
+//     querySnapshot.forEach((doc) => {
+//       doc.ref.delete();
+//     });
+//   });
+// });
