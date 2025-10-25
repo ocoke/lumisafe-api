@@ -200,6 +200,48 @@ app.get("/auth/token", async (c) => {
   return c.json({ code: 200, message: "Token created", data: { token } });
 })
 
+// update system uptime
+app.post("/auth/on", async (c) => {
+  const { deviceId } = await c.req.json();
+
+  if (!deviceId) {
+    return c.json({ code: 400, message: "Missing parameters", data: {} });
+  }
+
+  const deviceRef = db.collection("devices").doc(deviceId);
+  const deviceSnapshot = await deviceRef.get();
+  if (!deviceSnapshot.exists) {
+    return c.json({ code: 404, message: "Device not found", data: {} });
+  }
+
+  await deviceRef.update({
+    lastSysStart: FieldValue.serverTimestamp(),
+  });
+  
+  return c.json({ code: 200, message: "Device uptime updated", data: {} });
+  
+});
+
+app.get("/auth/ping", async (c) => {
+  // get deviceId from token
+  const payload = c.get('jwtPayload')
+  if (!payload || !payload.deviceId) {
+    return c.json({ code: 400, message: "Invalid token", data: {} });
+  }
+  const deviceId = payload.deviceId;
+  
+  const deviceRef = db.collection("devices").doc(deviceId);
+  const deviceSnapshot = await deviceRef.get();
+  if (!deviceSnapshot.exists) {
+    return c.json({ code: 404, message: "Device not found", data: {} });
+  }
+  
+  await deviceRef.update({
+    lastPing: FieldValue.serverTimestamp(),
+  });
+  return c.json({ code: 200, message: "Ping received", data: {} });
+});
+
 app.post("/auth/push/all", async (c) => {
   const { deviceId, timestamp, confidence } = await c.req.json();
   if (!deviceId || !timestamp || !confidence) {
