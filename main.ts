@@ -202,7 +202,7 @@ app.get("/auth/token", async (c) => {
 
 // update system uptime
 app.post("/auth/on", async (c) => {
-  const { deviceId } = await c.req.json();
+  const { deviceId, pingInterval } = await c.req.json();
 
   if (!deviceId) {
     return c.json({ code: 400, message: "Missing parameters", data: {} });
@@ -217,6 +217,7 @@ app.post("/auth/on", async (c) => {
   await deviceRef.update({
     lastSysStart: FieldValue.serverTimestamp(),
     lastPing: FieldValue.serverTimestamp(),
+    lastPingInterval: Number(pingInterval) || 60,
   });
   
   return c.json({ code: 200, message: "Device uptime updated", data: {} });
