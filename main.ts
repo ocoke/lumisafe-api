@@ -261,7 +261,7 @@ app.post("/auth/push/all", async (c) => {
     return c.json({ code: 404, message: "Device not associated with a user", data: {} });
   }
 
-  const body = `A fall incident was detected by ${deviceInfo.name}${deviceInfo.location ? " at " + deviceInfo.location : " "} with a confidence of ${confidence}% at ${new Date(Number(timestamp)).toLocaleString("en-US", {
+  const body = `A fall incident was detected by ${deviceInfo.name}${deviceInfo.location ? " at " + deviceInfo.location : " "} with a confidence of ${confidence}% at ${new Date(Number(timestamp * 1000)).toLocaleString("en-US", {
     timeZone: deviceInfo.timezone || 'UTC',
   })}. Please check on the individual immediately.`;
   const title = `Fall Detected by ${deviceInfo.name}`;
