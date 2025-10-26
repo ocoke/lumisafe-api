@@ -216,6 +216,7 @@ app.post("/auth/on", async (c) => {
 
   await deviceRef.update({
     lastSysStart: FieldValue.serverTimestamp(),
+    lastPing: FieldValue.serverTimestamp(),
   });
   
   return c.json({ code: 200, message: "Device uptime updated", data: {} });
