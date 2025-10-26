@@ -304,6 +304,46 @@ app.post("/auth/push/all", async (c) => {
   return c.json({ code: 200, message: "Push notification sent", data: response });
 });
 
+// update cloud settings
+app.post("/auth/settings", async (c) => {
+  const { settings } = await c.req.json();
+  const payload = c.get('jwtPayload')
+  if (!payload || !payload.deviceId) {
+    return c.json({ code: 400, message: "Invalid token", data: {} });
+  }
+  const deviceId = payload.deviceId;
+  
+  if (!settings || typeof settings !== 'object') {
+    return c.json({ code: 400, message: "Invalid settings", data: {} });
+  }
+  const deviceRef = db.collection("devices").doc(deviceId);
+  const deviceSnapshot = await deviceRef.get();
+  if (!deviceSnapshot.exists) {
+    return c.json({ code: 404, message: "Device not found", data: {} });
+  }
+
+  await deviceRef.update({
+    settings,
+  });
+  return c.json({ code: 200, message: "Settings updated", data: {} });
+});
+
+app.get("/auth/settings", async (c) => {
+  const payload = c.get('jwtPayload')
+  if (!payload || !payload.deviceId) {
+    return c.json({ code: 400, message: "Invalid token", data: {} });
+  }
+  const deviceId = payload.deviceId;
+
+  const deviceRef = db.collection("devices").doc(deviceId);
+  const deviceSnapshot = await deviceRef.get();
+  if (!deviceSnapshot.exists) {
+    return c.json({ code: 404, message: "Device not found", data: {} });
+  }
+  const deviceInfo = deviceSnapshot.data();
+  return c.json({ code: 200, message: "Settings retrieved", data: deviceInfo?.settings || {} });
+});
+
 /**
  * Pushing Notifications
  */
