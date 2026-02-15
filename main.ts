@@ -326,7 +326,7 @@ app.post("/push_latency_test", async (c) => {
   const body = `A fall incident was detected by ${deviceInfo.name}${deviceInfo.location ? " at " + deviceInfo.location : " "} with a confidence of ${confidence}% at ${new Date(Number(timestamp * 1000)).toLocaleString("en-US", {
     timeZone: deviceInfo.timezone || 'UTC',
   })}. Please check on the individual immediately.`;
-  const title = `Fall Detected by ${deviceInfo.name}`;
+  const title = `Notification Latency Test`;
 
   // get user info
   const subscribed = deviceInfo.subscribed || [ deviceInfo.userId ];
@@ -346,15 +346,15 @@ app.post("/push_latency_test", async (c) => {
     }
     fcmTokens.push(...userInfo.fcmTokens);
 
-    userRef.collection("activities").add({
-      type: 'alert',
-      title,
-      body,
-      timestamp: FieldValue.serverTimestamp(),
-      read: false,
-      tagged: deviceId,
-      priority: 2,
-    })
+    // userRef.collection("activities").add({
+    //   type: 'alert',
+    //   title,
+    //   body,
+    //   timestamp: FieldValue.serverTimestamp(),
+    //   read: false,
+    //   tagged: deviceId,
+    //   priority: 2,
+    // })
   }
 
 
