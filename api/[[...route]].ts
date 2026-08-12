@@ -4,11 +4,13 @@ import app from "../src/app.js";
 const nodeHandler = handle(app);
 
 export default function handler(req: any, res: any) {
-  const invokePath = req.headers["x-invoke-path"];
-  if (invokePath && typeof invokePath === "string") {
+  const invokePath = req.headers["x-invoke-path"] || req.headers["x-matched-path"];
+  if (invokePath && typeof invokePath === "string" && invokePath !== "/api") {
     const invokeQuery = req.headers["x-invoke-query"];
-    const query = invokeQuery && typeof invokeQuery === "string" ? `?${invokeQuery}` : "";
-    req.url = `${invokePath}${query}`;
+    const queryString = typeof invokeQuery === "string" && invokeQuery 
+      ? `?${invokeQuery}` 
+      : (req.url && req.url.includes("?") ? `?${req.url.split("?")[1]}` : "");
+    req.url = `${invokePath}${queryString}`;
   }
   return nodeHandler(req, res);
 }

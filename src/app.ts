@@ -2,6 +2,7 @@ import { Hono } from "hono";
 import crypto from "node:crypto";
 import { jwt } from "hono/jwt";
 import type { JwtVariables } from "hono/jwt";
+import { cors } from "hono/cors";
 
 import {
   cert,
@@ -23,11 +24,16 @@ import generateOTP from "./utils/generateOTP.js";
 
 // ─── Firebase Initialization ──────────────────────────────────────────
 if (getApps().length === 0) {
+  const rawKey = process.env.FIREBASE_PRIVATE_KEY || "";
+  const privateKey = rawKey.startsWith("-----BEGIN")
+    ? rawKey.replace(/\\n/g, "\n")
+    : atob(rawKey);
+
   initializeApp({
     credential: cert({
       projectId: process.env.FIREBASE_PROJECT_ID,
       clientEmail: process.env.FIREBASE_CLIENT_EMAIL,
-      privateKey: atob(process.env.FIREBASE_PRIVATE_KEY || ""),
+      privateKey,
     }),
     projectId: process.env.FIREBASE_PROJECT_ID,
     databaseURL: process.env.FIREBASE_DATABASE_URL,
@@ -42,6 +48,9 @@ db.settings({ preferRest: true });
 type Variables = JwtVariables;
 
 const app = new Hono<{ Variables: Variables }>();
+
+// Enable CORS for all cross-origin requests
+app.use("*", cors());
 
 // ─── Middleware ──────────────────────────────────────────────────────────
 
@@ -66,7 +75,8 @@ app.get("/", (c) => {
 // ── POST /device ────────────────────────────────────────────────────────
 
 app.post("/device", async (c) => {
-  const { name, type, otp } = await c.req.json();
+  const body = await c.req.json().catch(() => ({}));
+  const { name, type, otp } = body;
   console.log(name, type);
   if (!name || !type || !otp) {
     return c.json({ code: 400, message: "Missing parameters", data: {} });
@@ -220,7 +230,8 @@ app.get("/auth/token", async (c) => {
 // ── POST /auth/on ───────────────────────────────────────────────────────
 
 app.post("/auth/on", async (c) => {
-  const { deviceId, pingInterval } = await c.req.json();
+  const body = await c.req.json().catch(() => ({}));
+  const { deviceId, pingInterval } = body;
 
   if (!deviceId) {
     return c.json({ code: 400, message: "Missing parameters", data: {} });
@@ -265,7 +276,8 @@ app.get("/auth/ping", async (c) => {
 // ── POST /auth/push/all ─────────────────────────────────────────────────
 
 app.post("/auth/push/all", async (c) => {
-  const { deviceId, timestamp, confidence } = await c.req.json();
+  const bodyJson = await c.req.json().catch(() => ({}));
+  const { deviceId, timestamp, confidence } = bodyJson;
   if (!deviceId || !timestamp || !confidence) {
     return c.json({ code: 400, message: "Missing parameters", data: {} });
   }
@@ -334,7 +346,8 @@ app.post("/auth/push/all", async (c) => {
 // ── POST /auth/settings ─────────────────────────────────────────────────
 
 app.post("/auth/settings", async (c) => {
-  const { settings } = await c.req.json();
+  const body = await c.req.json().catch(() => ({}));
+  const { settings } = body;
   const payload = c.get("jwtPayload");
   if (!payload || !payload.deviceId) {
     return c.json({ code: 400, message: "Invalid token", data: {} });
