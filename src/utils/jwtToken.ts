@@ -5,12 +5,12 @@ const createToken = async (data: any, expire: number, secret: string) => {
     ...data,
     exp: Math.floor(Date.now() / 1000) + expire,
   };
-  return await sign(payload, secret);
+  return await sign(payload, secret, "HS256");
 };
 
 const verifyToken = async (token: string, secret: string) => {
   try {
-    return await verify(token, secret);
+    return await verify(token, secret, "HS256");
   } catch (e) {
     return false;
   }

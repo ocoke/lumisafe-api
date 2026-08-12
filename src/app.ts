@@ -48,6 +48,7 @@ const app = new Hono<{ Variables: Variables }>();
 app.use("/auth/*", (c, next) => {
   const jwtMiddleware = jwt({
     secret: process.env.JWT_SECRET || "",
+    alg: "HS256",
   });
   return jwtMiddleware(c, next);
 });
