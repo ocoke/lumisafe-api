@@ -2,7 +2,7 @@
 
 import {
   getMessaging,
-} from "npm:firebase-admin/messaging";
+} from "firebase-admin/messaging";
 
 const pushNotification = async(body: string, title: string, fcmTokens: string[]) => {
     console.log('Sending push notification to tokens: ' + fcmTokens);
