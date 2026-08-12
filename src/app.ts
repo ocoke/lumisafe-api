@@ -15,11 +15,11 @@ import {
   Timestamp,
 } from "firebase-admin/firestore";
 
-import validateUUID from "./utils/validateUUID";
-import { pushNotification } from "./utils/pushNotification";
-import hashDeviceKey from "./utils/hashDeviceKey";
-import { createToken } from "./utils/jwtToken";
-import generateOTP from "./utils/generateOTP";
+import validateUUID from "./utils/validateUUID.js";
+import { pushNotification } from "./utils/pushNotification.js";
+import hashDeviceKey from "./utils/hashDeviceKey.js";
+import { createToken } from "./utils/jwtToken.js";
+import generateOTP from "./utils/generateOTP.js";
 
 // ─── Firebase Initialization ──────────────────────────────────────────
 if (getApps().length === 0) {
