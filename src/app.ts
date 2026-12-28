@@ -54,13 +54,24 @@ app.use("*", cors());
 
 // ─── Middleware ──────────────────────────────────────────────────────────
 
-app.use("/auth/*", (c, next) => {
-  const jwtMiddleware = jwt({
-    secret: process.env.JWT_SECRET || "",
-    alg: "HS256",
-  });
-  return jwtMiddleware(c, next);
+const JWT_SECRET = process.env.JWT_SECRET;
+const OTP_SECRET = process.env.OTP_SECRET;
+if (!JWT_SECRET || !OTP_SECRET) {
+  throw new Error("Missing JWT_SECRET or OTP_SECRET environment variable");
+}
+
+function safeEqual(a: string, b: string) {
+  const bufA = Buffer.from(a);
+  const bufB = Buffer.from(b);
+  return bufA.length === bufB.length && crypto.timingSafeEqual(bufA, bufB);
+}
+
+const jwtMiddleware = jwt({
+  secret: JWT_SECRET,
+  alg: "HS256",
 });
+
+app.use("/auth/*", jwtMiddleware);
 
 // ─── Routes ─────────────────────────────────────────────────────────────
 
@@ -78,7 +89,7 @@ app.post("/device", async (c) => {
   const body = await c.req.json().catch(() => ({}));
   const { name, type, otp } = body;
   console.log(name, type);
-  if (!name || !type || !otp) {
+  if (!name || !type || !otp || typeof otp !== "string" || otp.includes("/")) {
     return c.json({ code: 400, message: "Missing parameters", data: {} });
   }
 
@@ -90,8 +101,15 @@ app.post("/device", async (c) => {
   }
   const otpInfo = otpData.data();
 
-  if (!otpInfo || !otpInfo.deviceId || !otpInfo.verified || !otpInfo.userId) {
-    return c.json({ code: 400, message: "Invalid OTP", data: {} });
+  if (
+    !otpInfo ||
+    !otpInfo.deviceId ||
+    !otpInfo.verified ||
+    !otpInfo.userId ||
+    !otpInfo.expired_at ||
+    otpInfo.expired_at.toMillis() < Date.now()
+  ) {
+    return c.json({ code: 400, message: "Invalid or expired OTP", data: {} });
   }
 
   const deviceId = otpInfo.deviceId;
@@ -142,21 +160,27 @@ app.post("/device", async (c) => {
 
 app.get("/device/otp", async (c) => {
   const { auth, timestamp, deviceId } = c.req.query();
+  const ts = Number(timestamp);
+  const nowSec = Math.floor(Date.now() / 1000);
+
+  if (
+    !auth ||
+    !timestamp ||
+    !Number.isFinite(ts) ||
+    Math.abs(nowSec - ts) > 300 ||
+    !validateUUID(deviceId)
+  ) {
+    return c.json({ code: 400, message: "Invalid request", data: {} });
+  }
 
   const _auth = crypto
     .createHash("sha256")
-    .update(
-      (process.env.OTP_SECRET || "") +
-        String(Number(timestamp) + 300) +
-        deviceId
-    )
+    .update(OTP_SECRET + String(ts + 300) + deviceId)
     .digest("hex");
 
   if (
-    auth !== _auth ||
-    !timestamp ||
-    c.req.header("User-Agent") != process.env.OTP_USER_AGENT ||
-    !validateUUID(deviceId)
+    !safeEqual(auth, _auth) ||
+    c.req.header("User-Agent") !== process.env.OTP_USER_AGENT
   ) {
     return c.json({ code: 400, message: "Invalid request", data: {} });
   }
@@ -201,13 +225,26 @@ app.get("/device/otp", async (c) => {
 
 app.get("/token", async (c) => {
   const { deviceId, deviceKey } = c.req.query();
-  if (!deviceId || !deviceKey) {
+  if (!deviceId || !deviceKey || !validateUUID(deviceId)) {
     return c.json({ code: 400, message: "Missing parameters", data: {} });
   }
+
+  const deviceSnap = await db.collection("devices").doc(deviceId).get();
+  const deviceInfo = deviceSnap.data();
+  const hashedInput = hashDeviceKey(deviceKey);
+
+  if (
+    !deviceSnap.exists ||
+    !deviceInfo?.deviceKey ||
+    !safeEqual(hashedInput, deviceInfo.deviceKey)
+  ) {
+    return c.json({ code: 401, message: "Invalid credentials", data: {} });
+  }
+
   const token = await createToken(
-    { deviceId, deviceKey },
+    { deviceId, deviceKey: hashedInput },
     60 * 60,
-    process.env.JWT_SECRET || ""
+    JWT_SECRET
   );
   return c.json({ code: 200, message: "Token created", data: { token } });
 });
@@ -216,13 +253,24 @@ app.get("/token", async (c) => {
 
 app.get("/auth/token", async (c) => {
   const payload = c.get("jwtPayload");
-  if (!payload) {
+  if (!payload?.deviceId || !payload?.deviceKey) {
     return c.json({ code: 400, message: "Invalid token", data: {} });
   }
+
+  const deviceSnap = await db.collection("devices").doc(payload.deviceId).get();
+  const deviceInfo = deviceSnap.data();
+  if (
+    !deviceSnap.exists ||
+    !deviceInfo?.deviceKey ||
+    !safeEqual(payload.deviceKey, deviceInfo.deviceKey)
+  ) {
+    return c.json({ code: 401, message: "Invalid token", data: {} });
+  }
+
   const token = await createToken(
-    payload,
+    { deviceId: payload.deviceId, deviceKey: payload.deviceKey },
     60 * 60,
-    process.env.JWT_SECRET || ""
+    JWT_SECRET
   );
   return c.json({ code: 200, message: "Token created", data: { token } });
 });
@@ -230,9 +278,13 @@ app.get("/auth/token", async (c) => {
 // ── POST /auth/on ───────────────────────────────────────────────────────
 
 app.post("/auth/on", async (c) => {
+  const payload = c.get("jwtPayload");
+  if (!payload || !payload.deviceId) {
+    return c.json({ code: 401, message: "Invalid token", data: {} });
+  }
+  const deviceId = payload.deviceId;
   const body = await c.req.json().catch(() => ({}));
-  const { deviceId, pingInterval } = body;
-
+  const { pingInterval } = body;
   if (!deviceId) {
     return c.json({ code: 400, message: "Missing parameters", data: {} });
   }
@@ -276,9 +328,14 @@ app.get("/auth/ping", async (c) => {
 // ── POST /auth/push/all ─────────────────────────────────────────────────
 
 app.post("/auth/push/all", async (c) => {
+  const payload = c.get("jwtPayload");
+  if (!payload || !payload.deviceId) {
+    return c.json({ code: 401, message: "Invalid token", data: {} });
+  }
+  const deviceId = payload.deviceId;
   const bodyJson = await c.req.json().catch(() => ({}));
-  const { deviceId, timestamp, confidence } = bodyJson;
-  if (!deviceId || !timestamp || !confidence) {
+  const { timestamp, confidence } = bodyJson;
+  if (timestamp == null || confidence == null) {
     return c.json({ code: 400, message: "Missing parameters", data: {} });
   }
 
@@ -323,7 +380,7 @@ app.post("/auth/push/all", async (c) => {
     }
     fcmTokens.push(...userInfo.fcmTokens);
 
-    userRef.collection("activities").add({
+    await userRef.collection("activities").add({
       type: "alert",
       title,
       body,
